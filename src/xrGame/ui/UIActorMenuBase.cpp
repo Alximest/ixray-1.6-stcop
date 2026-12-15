@@ -9,6 +9,7 @@
 #include "../Inventory.h"
 #include "../InventoryWeaponSlotLayout.h"
 #include "../inventory_item.h"
+#include "../script_game_object.h"
 #include "../medkit.h"
 #include "../Weapon.h"
 #include "../trade_parameters.h"
@@ -93,6 +94,7 @@ CUIActorMenuBase::CUIActorMenuBase()
 	LoadCallbackGlobals(m_isItemDropped, m_onItemDropped, "OnItemDropped");
 	LoadCallbackGlobals(m_isItemFocusLost, m_onItemFocusLost, "OnItemFocusLost");
 	LoadCallbackGlobals(m_isItemFocusReceive, m_onItemFocusReceive, "OnItemFocusReceive");
+	LoadCallbackGlobals(m_isItemInfoRequest, m_onItemInfoRequest, "OnActorMenuInfo");
 
 	EGameActions repeatActions[] = {
 		kUI_LEFT, kUI_RIGHT, kUI_UP, kUI_DOWN,
@@ -123,6 +125,29 @@ CUIActorMenuBase::~CUIActorMenuBase()
 		m_ArtefactSlotsHighlight[i] = nullptr;
 		m_belt_list_over[i] = nullptr;
 	}
+}
+
+bool CUIActorMenuBase::OnItemInfoRequest()
+{
+	if (!m_isItemInfoRequest)
+	{
+		return false;
+	}
+
+	luabind::functor<bool> funct;
+	if (!ai().script_engine().functor(m_onItemInfoRequest, funct))
+	{
+		return false;
+	}
+
+	PIItem item = CurrentIItem();
+	CGameObject* game_object = item ? item->cast_game_object() : nullptr;
+	if (game_object == nullptr)
+	{
+		return false;
+	}
+
+	return funct(game_object->lua_game_object()) == true;
 }
 
 
@@ -1733,6 +1758,13 @@ bool CUIActorMenuBase::OnKeyboardAction(int dik, EUIMessages keyboard_action)
 		LastTransferItem = u16(-1);
 	}
 	InfoCurItem( nullptr );
+	if ( is_binded(kUI_HINT, dik) )
+	{
+		if ( WINDOW_KEY_PRESSED == keyboard_action && OnItemInfoRequest() )
+		{
+			return true;
+		}
+	}
 	if ( is_binded(kDROP, dik) )
 	{
 		if ( WINDOW_KEY_PRESSED == keyboard_action && CurrentIItem() && !CurrentIItem()->IsQuestItem()
@@ -1909,6 +1941,11 @@ bool CUIActorMenuBase::OnGamepadKeyAction(int id, EUIMessages gamepad_action)
 
 			if (is_binded(kUI_HINT, id))
 			{
+				if (OnItemInfoRequest())
+				{
+					m_bShowInfoWnds = false;
+					return true;
+				}
 				VERIFY(m_ItemInfo);
 				m_bShowInfoWnds = !m_bShowInfoWnds;
 				return true;

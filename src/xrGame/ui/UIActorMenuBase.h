@@ -186,6 +186,7 @@ protected:
 	bool						OnItemSelected				(CUICellItem* itm);
 	bool						OnItemDrop					(CUICellItem* itm);
 	bool						OnItemFocusReceive			(CUICellItem* itm);
+	bool						OnItemInfoRequest			();
 	bool						OnItemDbClick				(CUICellItem* itm);
 
 	bool						TryUseItem					(CUICellItem* cell_itm);
@@ -361,6 +362,9 @@ protected:
 
 	const char* m_onItemFocusReceive = {};
 	bool m_isItemFocusReceive = false;
+
+	const char* m_onItemInfoRequest = {};
+	bool m_isItemInfoRequest = false;
 
 	u32 m_cell_item_color_default = 0xFFFFFFFF;
 	u32 m_cell_item_color_slot = 0xFFB4FFB4;

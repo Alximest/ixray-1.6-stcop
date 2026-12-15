@@ -13,7 +13,9 @@ ENGINE_API extern bool ui_3d_cursor;
 
 CUICursor::CUICursor()
     : m_static(nullptr),
-    m_3dstatic(nullptr)
+    m_3dstatic(nullptr),
+    m_resize_static(nullptr),
+    m_shape(EUICursorShape::Default)
 {    
 	bVisible				= false;
 	vPrevPos.set			(0.0f, 0.0f);
@@ -27,6 +29,7 @@ CUICursor::~CUICursor	()
 {
     xr_delete(m_static);
     xr_delete(m_3dstatic);
+    xr_delete(m_resize_static);
     Device.seqRender.Remove(this);
     Device.seqResolutionChanged.Remove(this);
 }
@@ -35,6 +38,9 @@ void CUICursor::OnScreenResolutionChanged()
 {
     xr_delete(m_static);
     xr_delete(m_3dstatic);
+    xr_delete(m_resize_static);
+    m_resize_static = nullptr;
+    m_shape = EUICursorShape::Default;
     InitInternal();
 }
 
@@ -65,6 +71,7 @@ void CUICursor::Hide()
 {
 	// Mouse look is back in charge of the raw deltas.
 	SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, "0");
+	m_shape = EUICursorShape::Default;
 	bVisible = false;
 }
 
@@ -88,6 +95,10 @@ void CUICursor::InitInternal()
 	m_static_text->SetWndPos(Fvector2().set(m_static->GetWidth(), m_static->GetHeight()));
 	m_static_text->TextItemControl()->SetTextComplexMode(true);
 	m_static->AttachChild(m_static_text);
+
+	m_resize_static = new CUIStatic();
+	m_resize_static->SetWndSize(m_static->GetWndSize());
+	m_resize_static->SetStretchTexture(true);
 
 	if (xml_doc.NavigateToNode("cursor_3d", 0))
 	{
@@ -152,12 +163,42 @@ void CUICursor::OnRender	()
         m_3dstatic->Update();
         m_3dstatic->Draw();
     }
+    else if (m_shape != EUICursorShape::Default && m_resize_static != nullptr)
+    {
+        m_resize_static->SetWndPos(vPos);
+        m_resize_static->Update();
+        m_resize_static->Draw();
+    }
     else
     {
         m_static->SetWndPos(vPos);
         m_static->Update();
         m_static->Draw();
     }
+}
+
+void CUICursor::SetCursorShape(EUICursorShape shape)
+{
+	if (m_shape == shape || m_resize_static == nullptr)
+		return;
+
+	m_shape = shape;
+	if (shape == EUICursorShape::Default)
+		return;
+
+	const char* svg = nullptr;
+	switch (shape)
+	{
+	case EUICursorShape::ResizeH:		svg = "ui_cursor_resize_h.svg";		break;
+	case EUICursorShape::ResizeV:		svg = "ui_cursor_resize_v.svg";		break;
+	case EUICursorShape::ResizeNWSE:	svg = "ui_cursor_resize_nwse.svg";	break;
+	case EUICursorShape::ResizeNESW:	svg = "ui_cursor_resize_nesw.svg";	break;
+	default:							return;
+	}
+
+	if (m_static)
+		m_resize_static->SetWndSize(m_static->GetWndSize());
+	m_resize_static->InitTexture("", svg);
 }
 
 Fvector2 CUICursor::GetCursorPosition()

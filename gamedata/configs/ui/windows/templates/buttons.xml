@@ -1,0 +1,44 @@
+<buttons>
+	<close x="0" y="0" width="24" height="24" frame_mode="0">
+		<window_name>btn_close</window_name>
+		<text align="c" vert_align="c" x="0" y="0" width="24" height="24" font="letterica18">X</text>
+		<texture>ui_inGame2_pda_button</texture>
+		<text_color>
+			<t r="255" g="255" b="255"/>
+			<d r="255" g="255" b="255"/>
+			<e r="200" g="200" b="200"/>
+			<h r="170" g="170" b="170"/>
+		</text_color>
+	</close>
+
+	<tab_button x="0" y="0" width="120" height="28" frame_mode="0">
+		<text align="c" vert_align="c" x="0" y="0" width="120" height="28" font="letterica18">Tab</text>
+		<texture>ui_inGame2_pda_button</texture>
+		<text_color>
+			<t r="255" g="255" b="255"/>
+			<d r="255" g="255" b="255"/>
+			<e r="200" g="200" b="200"/>
+			<h r="170" g="170" b="170"/>
+		</text_color>
+	</tab_button>
+
+	<button x="0" y="0" width="120" height="28" frame_mode="0">
+		<text align="c" vert_align="c" x="0" y="0" width="120" height="28" font="letterica18">Button</text>
+		<texture>ui_inGame2_pda_button</texture>
+		<text_color>
+			<t r="255" g="255" b="255"/>
+			<d r="255" g="255" b="255"/>
+			<e r="200" g="200" b="200"/>
+			<h r="170" g="170" b="170"/>
+		</text_color>
+	</button>
+
+	<!-- Optional anchored button variant:
+	"anchor" accepts left/right/top/bottom/center/stretch_x/stretch_y/stretch.
+	Margins to anchored sides are taken from x/y/width/height at creation.
+	<button_anchored x="352" y="324" width="120" height="28" anchor="right,bottom" frame_mode="0">
+		<text align="c" vert_align="c" x="0" y="0" width="120" height="28" font="letterica18">Button</text>
+		<texture>ui_inGame2_pda_button</texture>
+	</button_anchored>
+	-->
+</buttons>

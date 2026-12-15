@@ -1,0 +1,45 @@
+<w>
+	<main x="0" y="0" width="480" height="360" min_width="240" min_height="160" max_width="0" max_height="0" media_gap="8">
+		<window_name>script_window</window_name>
+
+		<frame x="0" y="0" width="480" height="360">
+			<texture>ui_temp_frame</texture>
+		</frame>
+
+		<title x="8" y="8" width="432" height="24">
+			<text align="l" vert_align="c" font="letterica18" x="6" y="0" width="420" height="24" r="230" g="230" b="230">Window</text>
+		</title>
+
+		<close x="448" y="8" width="24" height="24" template="templates\buttons.xml:close"/>
+
+		<tabs x="8" y="36" width="464" height="28" spacing="2">
+			<window_name>tabs</window_name>
+		</tabs>
+
+		<tab_button x="0" y="0" width="120" height="28" padding="14" min_width="48" max_width="220" template="templates\buttons.xml:tab_button"/>
+
+		<content x="8" y="68" width="464" height="284">
+			<scroll_view x="0" y="0" width="464" height="284"
+				right_ident="4" left_ident="4" top_indent="4" bottom_indent="4"
+				vert_interval="2" scroll_profile="default" always_show_scroll="1"/>
+		</content>
+
+		<!-- Optional media layout (used by SetModel/SetDescription):
+		<model x="20" y="50" width="260" height="360">
+			<window_name>item_model</window_name>
+		</model>
+		<description x="300" y="50" width="440" height="360"
+			right_ident="6" left_ident="4" top_indent="4" bottom_indent="4"
+			vert_interval="2" scroll_profile="default" always_show_scroll="0">
+			<font font="letterica16" r="190" g="190" b="190"/>
+		</description>
+		-->
+
+		<resize border="5" corner="12"/>
+
+		<grip x="456" y="336" width="16" height="16" stretch="1">
+			<window_name>resize_grip</window_name>
+			<texture>ui_inGame2_pda_button</texture>
+		</grip>
+	</main>
+</w>

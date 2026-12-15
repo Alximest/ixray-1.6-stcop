@@ -141,6 +141,7 @@ bool CUIScrollView::ReinitScrollBar()
 
 	if (m_VScrollBar)
 	{
+		RemoveCallback(m_VScrollBar, SCROLLBAR_VSCROLL);
 		DetachChild(m_VScrollBar);
 		m_VScrollBar = nullptr;
 	}
