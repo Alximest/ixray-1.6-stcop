@@ -1816,6 +1816,7 @@ void CWeaponMagazined::SelectShotSound()
 
 void CWeaponMagazined::OnShot()
 {
+	PlayWorldMotion("shoot");
 	SelectShotSound();
 
 	ApplyPattern();
@@ -1854,8 +1855,9 @@ void CWeaponMagazined::OnShot()
 	if (!IsMisfire() && !m_ShellMeshes.empty())
 	{
 		bool last_ammo = ammo_elapsed + chamber_elapsed == 1u;
-		
-		if (!last_ammo || m_bSpawnShellOnLastShot)
+		const bool EjectOnReload = ReloadShellMarksAvailable && GetHUDmode();
+
+		if ((!last_ammo || m_bSpawnShellOnLastShot) && !EjectOnReload)
 		{
 			u8 lastShell = !m_chamber.empty() ? m_chamber.back().m_LocalAmmoType : !m_magazine.empty() ? m_magazine.back().m_LocalAmmoType
 																									   : GetAmmoType();
@@ -1892,9 +1894,14 @@ void CWeaponMagazined::OnShot()
 			}
 		}
 	}
-	else
+	else if (!IsMisfire())
 	{
 		StartShellParticle(ParentLinearVelocity());
+	}
+
+	if (!IsMisfire())
+	{
+		EjectAdditionalShells();
 	}
 
 	StartFlameParticle();
@@ -2366,6 +2373,18 @@ void CWeaponMagazined::switch2_Showing()
 	PlayAnimShow();
 }
 
+shared_str CWeaponMagazined::PlayWorldFireMode()
+{
+	const auto ModeName = [](int Value)
+	{
+		return Value == -1 ? xr_string("a") : xr_string::ToString(Value);
+	};
+	shared_str Name;
+	Name.printf("anm_changefiremode_from_%s_to_%s", ModeName(m_iPrevFireMode).c_str(), ModeName(GetCurrentFireMode()).c_str());
+	PlayWorldMotion(Name.c_str(), "idle");
+	return Name;
+}
+
 void CWeaponMagazined::switch2_FireMode()
 {
 	SetPending(true);
@@ -2390,25 +2409,7 @@ void CWeaponMagazined::switch2_FireMode()
 		PlaySound("sndChangeFiremode", get_LastFP());
 	}
 
-	shared_str anim_name = "anm_changefiremode_from_";
-	if (m_iPrevFireMode == -1)
-	{
-		anim_name.printf("%s%s_to_", *anim_name, "a");
-	}
-	else
-	{
-		anim_name.printf("%s%d_to_", *anim_name, m_iPrevFireMode);
-	}
-
-	if (GetCurrentFireMode() == -1)
-	{
-		anim_name.printf("%s%s", *anim_name, "a");
-	}
-	else
-	{
-		anim_name.printf("%s%d", *anim_name, GetCurrentFireMode());
-	}
-
+	const shared_str anim_name = PlayWorldFireMode();
 	if (HudAnimationExist(anim_name))
 	{
 		PlayHUDMotion(SetCurrentStateAnimation(anim_name), EHudMixType::eMixAll, eSwitchMode);
@@ -3711,6 +3712,10 @@ void CWeaponMagazined::ChangeFireMode(u16 cmd)
 	else
 	{
 		SetQueueSize(GetCurrentFireMode());
+		if (GetState() == eIdle)
+		{
+			PlayWorldFireMode();
+		}
 	}
 };
 

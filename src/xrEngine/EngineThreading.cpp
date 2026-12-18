@@ -80,4 +80,3 @@ void XRay::Engine::GameThread()
 		g_pGamePersistent->OnFrameMT();
 	}
 }
-
