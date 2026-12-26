@@ -118,6 +118,8 @@ static Fbox		bbCrouchBox;
 static Fvector	vFootCenter;
 static Fvector	vFootExt;
 
+extern bool g_bDisableAllInput;
+
 Flags32			psActorFlags={AF_DISABLE_CONDITION_TEST|AF_AUTO_PICKUP|AF_RUN_BACKWARD|AF_IMPORTANT_SAVE|AF_DISPLAY_VOICE_ICON| AF_HIT_SLOWMO };
 
 ENGINE_API extern float		psHUD_FOV;
@@ -230,8 +232,6 @@ CActor::CActor() : CEntityAlive(),current_ik_cam_shift(0)
 	m_block_sprint_counter	= 0;
 
 	m_disabled_hitmarks		= false;
-	m_inventory_disabled	= false;
-	m_pda_disabled			= false;
 	m_use_disabled			= false;
 
 	m_hud_animator			= new CHudAnimatorManager(this);
@@ -255,6 +255,7 @@ CActor::CActor() : CEntityAlive(),current_ik_cam_shift(0)
 	{
 		m_pCameraIdle = new CAnimatorCamLerpEffectorConst();
 		m_pCameraIdle->SetCyclic(false);
+		m_pCameraIdle->m_on_b_remove_callback = SBaseEffector::CB_ON_B_REMOVE(this, &CActor::OnCameraIdleReleased);
 	}
 
 	CreateComponent<THudVertexAssignedPatricles>();
@@ -805,17 +806,31 @@ bool CActor::IsWaitingForLevelStart() const
 	return Device.dwPrecacheFrame != 0 && IsGameTypeSingle() && EngineExternal().ShadowOfChernobylMode();
 }
 
-bool CActor::IsProtectedFromCreatures() const
+namespace
 {
-	// sr_cutscene.script uses this camera for both local and global motions.
-	constexpr auto CutsceneCamera = static_cast<ECamEffectorType>(210408);
-	return IsWaitingForLevelStart() || (IsGameTypeSingle() && HasCameraEffector() && m_pActorEffector->GetCamEffector(CutsceneCamera));
+	bool HasCutsceneCamera(CActorCameraManager* Cameras)
+	{
+		// sr_cutscene.script uses this camera for both local and global motions.
+		constexpr auto CutsceneCamera = static_cast<ECamEffectorType>(210408);
+		return Cameras && Cameras->GetCamEffector(CutsceneCamera);
+	}
 }
 
-void	CActor::Hit(SHit* pHDS)
+bool CActor::IsProtectedFromCreatures() const
 {
+	return IsWaitingForLevelStart() || (IsGameTypeSingle() && HasCutsceneCamera(m_pActorEffector));
+}
+
+void CActor::Hit(SHit* pHDS)
+{
+	// Fades can outlast the camera, and another script can restore input mid-scene.
+	if (IsGameTypeSingle() && ((g_bDisableAllInput && psActorFlags.test(AF_DISABLE_CONDITION_TEST)) || HasCutsceneCamera(m_pActorEffector)))
+	{
+		return;
+	}
+
 	// Attacks already in flight can arrive before input is enabled.
-	if (pHDS->who && pHDS->who->cast_creature() && IsProtectedFromCreatures())
+	if (IsWaitingForLevelStart() && pHDS->who && pHDS->who->cast_creature())
 	{
 		return;
 	}
@@ -2052,6 +2067,7 @@ void CActor::UpdateCL()
 	if (!input_external_handler_installed() && Target && InReach &&
 		!(HudAnimator() && HudAnimator()->PdaAnimator() && HudAnimator()->PdaAnimator()->IsActive()))
 	{
+		m_sDefaultObjAction = nullptr;
 		m_pObjectWeLookingAt = Target;
 		m_pUsableObject = Target->cast_usable_script_object();
 		m_pInvBoxWeLookingAt = TargetBox;
@@ -2151,10 +2167,6 @@ void CActor::UpdateCL()
 				else if (DirectPickupItem)
 				{
 					m_sDefaultObjAction = m_sInventoryItemUseAction;
-				}
-				else 
-				{
-					m_sDefaultObjAction = nullptr;
 				}
 			}
 		}
@@ -2826,6 +2838,8 @@ void CActor::shedule_Update	(u32 DT)
 	if (!pCamBobbing)
 	{
 		pCamBobbing = new CEffectorBobbing();
+		// Scripts can remove any camera effector by its id.
+		pCamBobbing->m_on_b_remove_callback = SBaseEffector::CB_ON_B_REMOVE(this, &CActor::OnCameraBobbingReleased);
 		Cameras().AddCamEffector(pCamBobbing);
 	}
 
@@ -4457,7 +4471,6 @@ void CActor::DoSuicideShot()
 		return;
 	}
 
-	extern bool g_bDisableAllInput;
 	g_bDisableAllInput = true;
 	LastShotDoneTime = Device.dwTimeGlobal;
 	DeathActionStarted = true;
@@ -4554,7 +4567,7 @@ CActor::ControllerInputRandomOffset CActor::GetControllerInputRandomOffset()
 
 void CActor::BlockInputForController()
 {
-	if (ControllerInputBlocked || inventory_disabled())
+	if (ControllerInputBlocked)
 	{
 		return;
 	}
@@ -4565,10 +4578,8 @@ void CActor::BlockInputForController()
 	}
 
 	ControllerInputBlocked = true;
-	ControllerDisabledPda = !pda_disabled();
 	ControllerDisabledUse = !m_use_disabled;
-	set_inventory_disabled(true);
-	set_pda_disabled(true);
+	SetMenusBlocked(EMenuBlock::Controller, true);
 	set_use_disabled(true);
 
 	for (const EGameActions Action : ControllerBlockedActions)
@@ -4585,11 +4596,7 @@ void CActor::ReturnInputAfterController()
 	}
 
 	ControllerInputBlocked = false;
-	set_inventory_disabled(false);
-	if (ControllerDisabledPda)
-	{
-		set_pda_disabled(false);
-	}
+	SetMenusBlocked(EMenuBlock::Controller, false);
 	if (ControllerDisabledUse)
 	{
 		set_use_disabled(false);
